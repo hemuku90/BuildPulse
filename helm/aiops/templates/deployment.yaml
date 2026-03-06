@@ -1,0 +1,138 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-api
+  labels:
+    app: {{ .Release.Name }}-api
+spec:
+  replicas: {{ .Values.replicaCount.api }}
+  selector:
+    matchLabels:
+      app: {{ .Release.Name }}-api
+  template:
+    metadata:
+      labels:
+        app: {{ .Release.Name }}-api
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8000"
+    spec:
+      serviceAccountName: {{ .Values.serviceAccount.name }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: api
+          image: "{{ .Values.image.api.repository }}:{{ .Values.image.api.tag }}"
+          imagePullPolicy: {{ .Values.image.api.pullPolicy }}
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: {{ .Release.Name }}-config
+            - secretRef:
+                name: {{ .Release.Name }}-secrets
+          resources:
+            {{- toYaml .Values.resources.api | nindent 12 }}
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-log-collector
+  labels:
+    app: {{ .Release.Name }}-log-collector
+spec:
+  replicas: {{ .Values.replicaCount.logCollector }}
+  selector:
+    matchLabels:
+      app: {{ .Release.Name }}-log-collector
+  template:
+    metadata:
+      labels:
+        app: {{ .Release.Name }}-log-collector
+    spec:
+      containers:
+        - name: collector
+          image: "{{ .Values.image.worker.repository }}:{{ .Values.image.worker.tag }}"
+          command: ["python", "-m", "workers.log_collector"]
+          envFrom:
+            - configMapRef:
+                name: {{ .Release.Name }}-config
+            - secretRef:
+                name: {{ .Release.Name }}-secrets
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: 500m
+              memory: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-log-processor
+  labels:
+    app: {{ .Release.Name }}-log-processor
+spec:
+  replicas: {{ .Values.replicaCount.logProcessor }}
+  selector:
+    matchLabels:
+      app: {{ .Release.Name }}-log-processor
+  template:
+    metadata:
+      labels:
+        app: {{ .Release.Name }}-log-processor
+    spec:
+      containers:
+        - name: processor
+          image: "{{ .Values.image.worker.repository }}:{{ .Values.image.worker.tag }}"
+          command: ["python", "-m", "workers.log_processor"]
+          envFrom:
+            - configMapRef:
+                name: {{ .Release.Name }}-config
+            - secretRef:
+                name: {{ .Release.Name }}-secrets
+          resources:
+            {{- toYaml .Values.resources.logProcessor | nindent 12 }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-embedding-worker
+  labels:
+    app: {{ .Release.Name }}-embedding-worker
+spec:
+  replicas: {{ .Values.replicaCount.embeddingWorker }}
+  selector:
+    matchLabels:
+      app: {{ .Release.Name }}-embedding-worker
+  template:
+    metadata:
+      labels:
+        app: {{ .Release.Name }}-embedding-worker
+    spec:
+      containers:
+        - name: embedder
+          image: "{{ .Values.image.worker.repository }}:{{ .Values.image.worker.tag }}"
+          command: ["python", "-m", "workers.embedding_worker"]
+          envFrom:
+            - configMapRef:
+                name: {{ .Release.Name }}-config
+            - secretRef:
+                name: {{ .Release.Name }}-secrets
+          resources:
+            {{- toYaml .Values.resources.embeddingWorker | nindent 12 }}

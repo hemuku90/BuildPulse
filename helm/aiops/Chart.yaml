@@ -1,0 +1,19 @@
+apiVersion: v2
+name: aiops-jenkins
+description: AI-powered Jenkins build failure diagnosis system
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
+keywords:
+  - aiops
+  - jenkins
+  - ci-cd
+  - ai
+  - diagnosis
+maintainers:
+  - name: AIOps Team
+dependencies:
+  - name: qdrant
+    version: "0.9.x"
+    repository: "https://qdrant.github.io/qdrant-helm"
+    condition: qdrant.enabled

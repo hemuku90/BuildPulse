@@ -1,0 +1,36 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: aiops-log-processor
+  namespace: aiops
+  labels:
+    app: aiops-log-processor
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: aiops-log-processor
+  template:
+    metadata:
+      labels:
+        app: aiops-log-processor
+    spec:
+      containers:
+        - name: processor
+          image: aiops/worker:latest
+          command: ["python", "-m", "workers.log_processor"]
+          envFrom:
+            - configMapRef:
+                name: aiops-config
+            - secretRef:
+                name: aiops-secrets
+          resources:
+            requests:
+              cpu: "500m"
+              memory: "1Gi"
+            limits:
+              cpu: "2000m"
+              memory: "4Gi"
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false

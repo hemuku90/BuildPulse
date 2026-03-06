@@ -1,0 +1,9 @@
+configuration-as-code:latest
+job-dsl:latest
+workflow-aggregator:latest
+pipeline-stage-view:latest
+git:latest
+http_request:latest
+pipeline-utility-steps:latest
+timestamper:latest
+ansicolor:latest

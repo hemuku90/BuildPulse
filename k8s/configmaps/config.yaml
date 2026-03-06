@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: aiops-config
+  namespace: aiops
+data:
+  LLM_PROVIDER: "huggingface"
+  LLM_MODEL: "mistralai/Mistral-7B-Instruct-v0.3"
+  EMBEDDING_MODEL: "sentence-transformers/all-MiniLM-L6-v2"
+  QDRANT_HOST: "qdrant.aiops.svc.cluster.local"
+  QDRANT_PORT: "6333"
+  MINIO_ENDPOINT: "minio.aiops.svc.cluster.local:9000"
+  MINIO_BUCKET: "aiops-logs"
+  MINIO_SECURE: "false"
+  KAFKA_BOOTSTRAP_SERVERS: "kafka.aiops.svc.cluster.local:9092"
+  KAFKA_TOPIC_LOGS: "jenkins-logs"
+  KAFKA_TOPIC_DIAGNOSIS: "diagnosis-results"
+  KAFKA_GROUP_ID: "aiops-workers"
+  REDIS_URL: "redis://redis.aiops.svc.cluster.local:6379/0"
+  API_HOST: "0.0.0.0"
+  API_PORT: "8000"
+  LOG_LEVEL: "INFO"
+  OTEL_EXPORTER_OTLP_ENDPOINT: "http://otel-collector.aiops.svc.cluster.local:4317"

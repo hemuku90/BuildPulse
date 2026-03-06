@@ -1,0 +1,121 @@
+replicaCount:
+  api: 3
+  logCollector: 2
+  logProcessor: 3
+  embeddingWorker: 2
+
+image:
+  api:
+    repository: aiops/api
+    tag: latest
+    pullPolicy: IfNotPresent
+  worker:
+    repository: aiops/worker
+    tag: latest
+    pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+
+serviceAccount:
+  create: true
+  name: aiops-sa
+
+service:
+  type: ClusterIP
+  port: 8000
+
+ingress:
+  enabled: true
+  className: nginx
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+  hosts:
+    - host: aiops.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls:
+    - secretName: aiops-tls
+      hosts:
+        - aiops.example.com
+
+resources:
+  api:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: 1000m
+      memory: 2Gi
+  logProcessor:
+    requests:
+      cpu: 500m
+      memory: 1Gi
+    limits:
+      cpu: 2000m
+      memory: 4Gi
+  embeddingWorker:
+    requests:
+      cpu: 1000m
+      memory: 2Gi
+    limits:
+      cpu: 2000m
+      memory: 4Gi
+
+autoscaling:
+  api:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 10
+    targetCPU: 70
+  logProcessor:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 20
+    targetCPU: 75
+
+config:
+  llmProvider: huggingface
+  llmModel: mistralai/Mistral-7B-Instruct-v0.3
+  embeddingModel: sentence-transformers/all-MiniLM-L6-v2
+  logLevel: INFO
+
+secrets:
+  jenkinsUrl: ""
+  jenkinsUsername: ""
+  jenkinsApiToken: ""
+  anthropicApiKey: ""
+  openaiApiKey: ""
+  huggingfaceApiToken: ""
+  apiSecretKey: ""
+  minioAccessKey: minioadmin
+  minioSecretKey: minioadmin
+
+qdrant:
+  enabled: true
+  replicaCount: 1
+  persistence:
+    size: 50Gi
+
+kafka:
+  enabled: false  # Use external Kafka
+  bootstrapServers: kafka:9092
+
+minio:
+  enabled: false  # Use external MinIO
+  endpoint: minio:9000
+
+monitoring:
+  prometheus:
+    enabled: true
+  grafana:
+    enabled: true
+
+podSecurityContext:
+  runAsNonRoot: true
+  fsGroup: 1000
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  runAsNonRoot: true

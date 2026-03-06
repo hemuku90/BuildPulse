@@ -1,0 +1,244 @@
+jenkins:
+  systemMessage: "AIOps Demo Jenkins - Preconfigured for local testing"
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: "admin"
+          password: "admin"
+  authorizationStrategy:
+    loggedInUsersCanDoAnything:
+      allowAnonymousRead: true
+  numExecutors: 4
+
+unclassified:
+  location:
+    url: "http://localhost:8080/"
+
+jobs:
+  # -- Demo pipeline: SUCCESS build --
+  - script: >
+      pipelineJob('demo-success') {
+        definition {
+          cps {
+            script('''
+              pipeline {
+                agent any
+                stages {
+                  stage('Checkout') {
+                    steps {
+                      echo "Checking out source code..."
+                      echo "[INFO] Git revision: abc1234"
+                    }
+                  }
+                  stage('Build') {
+                    steps {
+                      echo "[INFO] Compiling application..."
+                      echo "[INFO] BUILD SUCCESS"
+                      echo "[INFO] Total time: 2.345 s"
+                    }
+                  }
+                  stage('Test') {
+                    steps {
+                      echo "Running unit tests..."
+                      echo "Tests run: 42, Failures: 0, Errors: 0, Skipped: 2"
+                      echo "[INFO] All tests passed."
+                    }
+                  }
+                  stage('Deploy') {
+                    steps {
+                      echo "[INFO] Deploying to staging..."
+                      echo "[INFO] Deployment complete."
+                    }
+                  }
+                }
+              }
+            '''.stripIndent())
+            sandbox()
+          }
+        }
+      }
+
+  # -- Demo pipeline: FAILURE build (Maven dependency) --
+  - script: >
+      pipelineJob('demo-failure-maven') {
+        definition {
+          cps {
+            script('''
+              pipeline {
+                agent any
+                stages {
+                  stage('Checkout') {
+                    steps {
+                      echo "Checking out source code..."
+                      echo "[INFO] Git revision: def5678"
+                    }
+                  }
+                  stage('Build') {
+                    steps {
+                      echo "[INFO] Scanning for projects..."
+                      echo "[INFO] Building my-app 2.1.0"
+                      echo "[INFO] Downloading from central: https://repo.maven.apache.org/maven2/com/example/missing-lib/1.0/missing-lib-1.0.pom"
+                      echo "[ERROR] Failed to execute goal on project my-app: Could not resolve dependencies for project com.example:my-app:jar:2.1.0"
+                      echo "[ERROR] Could not find artifact com.example:missing-lib:jar:1.0 in central (https://repo.maven.apache.org/maven2)"
+                      echo "[ERROR] "
+                      echo "[ERROR] -> [Help 1]"
+                      echo "[ERROR] "
+                      echo "[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch."
+                      echo "[INFO] BUILD FAILURE"
+                      echo "[INFO] Total time: 5.432 s"
+                      error("Maven build failed - dependency not found")
+                    }
+                  }
+                }
+              }
+            '''.stripIndent())
+            sandbox()
+          }
+        }
+      }
+
+  # -- Demo pipeline: FAILURE build (Docker) --
+  - script: >
+      pipelineJob('demo-failure-docker') {
+        definition {
+          cps {
+            script('''
+              pipeline {
+                agent any
+                stages {
+                  stage('Checkout') {
+                    steps {
+                      echo "Checking out source code..."
+                    }
+                  }
+                  stage('Build') {
+                    steps {
+                      echo "[INFO] Compiling application..."
+                      echo "[INFO] BUILD SUCCESS"
+                    }
+                  }
+                  stage('Docker Build') {
+                    steps {
+                      echo "Building Docker image..."
+                      echo "Step 1/8 : FROM node:16-alpine"
+                      echo "ERROR: pull access denied for node, repository does not exist or may require docker login: denied: requested access to the resource is denied"
+                      echo "docker: Error response from daemon: manifest for node:16-alpine not found: manifest unknown: manifest unknown"
+                      echo "ERROR: failed to solve: node:16-alpine: docker.io/library/node:16-alpine: not found"
+                      error("Docker build failed - base image not found")
+                    }
+                  }
+                }
+              }
+            '''.stripIndent())
+            sandbox()
+          }
+        }
+      }
+
+  # -- Demo pipeline: FAILURE build (Test failures) --
+  - script: >
+      pipelineJob('demo-failure-tests') {
+        definition {
+          cps {
+            script('''
+              pipeline {
+                agent any
+                stages {
+                  stage('Checkout') {
+                    steps {
+                      echo "Checking out source code..."
+                    }
+                  }
+                  stage('Build') {
+                    steps {
+                      echo "[INFO] BUILD SUCCESS"
+                    }
+                  }
+                  stage('Test') {
+                    steps {
+                      echo "Running unit tests..."
+                      echo ""
+                      echo "com.example.UserServiceTest > testCreateUser PASSED"
+                      echo "com.example.UserServiceTest > testDeleteUser PASSED"
+                      echo "com.example.OrderServiceTest > testPlaceOrder FAILED"
+                      echo ""
+                      echo "  java.lang.AssertionError: Expected status 200 but got 500"
+                      echo "      at org.junit.Assert.fail(Assert.java:89)"
+                      echo "      at org.junit.Assert.assertEquals(Assert.java:166)"
+                      echo "      at com.example.OrderServiceTest.testPlaceOrder(OrderServiceTest.java:47)"
+                      echo ""
+                      echo "com.example.OrderServiceTest > testCancelOrder FAILED"
+                      echo ""
+                      echo "  java.lang.NullPointerException"
+                      echo "      at com.example.OrderService.cancel(OrderService.java:92)"
+                      echo "      at com.example.OrderServiceTest.testCancelOrder(OrderServiceTest.java:63)"
+                      echo "      at sun.reflect.NativeMethodAccessorImpl.invoke(Native Method)"
+                      echo ""
+                      echo "Caused by: java.io.FileNotFoundException: /tmp/order-config.yml (No such file or directory)"
+                      echo "      at java.io.FileInputStream.open(FileInputStream.java:195)"
+                      echo ""
+                      echo "Tests run: 15, Failures: 2, Errors: 1, Skipped: 0"
+                      echo ""
+                      echo "[ERROR] There are test failures."
+                      echo "[INFO] BUILD FAILURE"
+                      error("Tests failed")
+                    }
+                  }
+                }
+              }
+            '''.stripIndent())
+            sandbox()
+          }
+        }
+      }
+
+  # -- Demo pipeline: FAILURE build (Kubernetes deploy) --
+  - script: >
+      pipelineJob('demo-failure-k8s') {
+        definition {
+          cps {
+            script('''
+              pipeline {
+                agent any
+                stages {
+                  stage('Checkout') {
+                    steps {
+                      echo "Checking out source code..."
+                    }
+                  }
+                  stage('Build') {
+                    steps {
+                      echo "[INFO] BUILD SUCCESS"
+                    }
+                  }
+                  stage('Docker Build') {
+                    steps {
+                      echo "[INFO] Docker image built: myapp:v2.1.0"
+                    }
+                  }
+                  stage('Deploy to K8s') {
+                    steps {
+                      echo "Deploying to Kubernetes cluster..."
+                      echo "kubectl apply -f k8s/deployment.yaml"
+                      echo "deployment.apps/myapp configured"
+                      echo "Waiting for rollout..."
+                      echo "error: deployment \\"myapp\\" exceeded its progress deadline"
+                      echo "Events:"
+                      echo "  Warning  Failed  2m  kubelet  Error: ImagePullBackOff"
+                      echo "  Warning  Failed  2m  kubelet  Back-off pulling image \\"myregistry.example.com/myapp:v2.1.0\\""
+                      echo "  Warning  Failed  1m  kubelet  Error: ErrImagePull"
+                      echo "  Normal   Pulling 30s kubelet  Pulling image \\"myregistry.example.com/myapp:v2.1.0\\""
+                      echo "  Warning  Failed  30s kubelet  Failed to pull image: rpc error: code = Unknown desc = Error response from daemon: manifest for myregistry.example.com/myapp:v2.1.0 not found"
+                      echo ""
+                      echo "kubectl rollout status returned non-zero exit code"
+                      error("Kubernetes deployment failed")
+                    }
+                  }
+                }
+              }
+            '''.stripIndent())
+            sandbox()
+          }
+        }
+      }

@@ -1,0 +1,18 @@
+FROM python:3.11-slim AS base
+
+WORKDIR /app
+
+COPY pyproject.toml .
+RUN pip install --no-cache-dir .
+
+FROM base AS production
+
+COPY src/ src/
+COPY workers/ workers/
+COPY knowledge_base/ knowledge_base/
+
+RUN useradd -m -r appuser
+USER appuser
+
+# Default: run log processor worker. Override CMD per deployment.
+CMD ["python", "-m", "workers.log_processor"]
